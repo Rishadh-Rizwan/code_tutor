@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+// App entry point & MultiProvider setup
+
 void main() {
   runApp(const MyApp());
 }
