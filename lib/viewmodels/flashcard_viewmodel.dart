@@ -1,10 +1,11 @@
 // Flashcards CRUD, study mode & offline/online sync
 
-import 'package:connectivity_plus/connectivity_plus.dart';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/flashcard_model.dart';
 import '../services/api_sync_service.dart';
 import '../services/local_db_service.dart';
+import '../status_codes.dart';
 
 // Core ViewModel managing Flashcard CRUD, Study Flip State, Offline SQLite, and Online Sync
 class FlashcardViewModel extends ChangeNotifier {
@@ -47,36 +48,31 @@ class FlashcardViewModel extends ChangeNotifier {
     init();
   }
 
-  // Load offline SQLite flashcards immediately, then check connectivity
+  // Load offline SQLite flashcards immediately, then check network reachability
   Future<void> init() async {
-    await checkConnectivity();
     await loadLocalFlashcards();
+    await checkConnectivity();
   }
 
   Future<void> checkConnectivity() async {
-    final results = await Connectivity().checkConnectivity();
-    _isOnline = !results.contains(ConnectivityResult.none);
+    try {
+      final result = await InternetAddress.lookup('firebaseio.com')
+          .timeout(const Duration(seconds: 3));
+      _isOnline = result.isNotEmpty && result.first.rawAddress.isNotEmpty;
+    } catch (_) {
+      _isOnline = false;
+    }
     notifyListeners();
   }
 
-  // READ from local SQLite database (works 100% offline)
+  // READ from local SQLite database (works 100% offline, no pre-seeded cards)
   Future<void> loadLocalFlashcards() async {
     _isLoading = true;
     notifyListeners();
 
     _flashcards = await _localDb.getFlashcards();
-    if (_flashcards.isEmpty) {
-      // Seed 2 starter flashcards on first launch so Study Mode is ready immediately
-      final starter = Flashcard(
-        id: 'card_welcome_1',
-        language: 'Dart',
-        topic: 'Provider State Management',
-        codeLine: 'context.watch<FlashcardViewModel>().flashcards',
-        explanation: 'Rebuilds UI automatically when notifyListeners() is called—no setState needed.',
-        isSynced: false,
-      );
-      await _localDb.saveFlashcard(starter);
-      _flashcards = [starter];
+    if (_currentStudyIndex >= _flashcards.length) {
+      _currentStudyIndex = 0;
     }
 
     _isLoading = false;
@@ -92,7 +88,6 @@ class FlashcardViewModel extends ChangeNotifier {
     required String explanation,
     bool isMastered = false,
   }) async {
-    await checkConnectivity();
     final id = existingId ?? 'card_${DateTime.now().millisecondsSinceEpoch}';
 
     // Save locally first with isSynced = false
@@ -107,10 +102,11 @@ class FlashcardViewModel extends ChangeNotifier {
     );
     await _localDb.saveFlashcard(card);
 
-    // Attempt online sync if connected
+    await checkConnectivity();
     if (_isOnline) {
-      _lastHttpStatus = 100;
-      _statusBanner = '100 Continue: Uploading flashcard...';
+      final info = StatusCodes.fromCode(100);
+      _lastHttpStatus = info.code;
+      _statusBanner = '${info.code} ${info.label}: ${info.message}';
       notifyListeners();
 
       final response = await _apiSync.pushFlashcard(card);
@@ -159,8 +155,9 @@ class FlashcardViewModel extends ChangeNotifier {
     }
 
     _isLoading = true;
-    _lastHttpStatus = 100;
-    _statusBanner = '100 Continue: Synchronizing offline flashcards...';
+    final info = StatusCodes.fromCode(100);
+    _lastHttpStatus = info.code;
+    _statusBanner = '${info.code} ${info.label}: ${info.message}';
     notifyListeners();
 
     for (final card in _flashcards.where((c) => !c.isSynced)) {
