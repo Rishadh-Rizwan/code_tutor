@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/flashcard.dart';
+import '../../viewmodels/auth_viewmodel.dart';
 import '../../viewmodels/flashcard_viewmodel.dart';
 import '../widgets/flip_flashcard.dart';
 
@@ -101,10 +102,25 @@ class _DecksScreenState extends State<DecksScreen> {
                     ? null
                     : () => vm.syncPending(userId: widget.userId),
               ),
-              IconButton(
-                tooltip: 'Sync Diagnostics',
-                icon: const Icon(Icons.cloud_done_outlined),
-                onPressed: widget.onOpenSyncStatus,
+              PopupMenuButton<String>(
+                tooltip: 'More',
+                onSelected: (value) {
+                  if (value == 'diagnostics') {
+                    widget.onOpenSyncStatus();
+                  } else if (value == 'logout') {
+                    context.read<AuthViewModel>().logout();
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'diagnostics',
+                    child: Text('Sync diagnostics'),
+                  ),
+                  PopupMenuItem(
+                    value: 'logout',
+                    child: Text('Log out'),
+                  ),
+                ],
               ),
             ],
           ),

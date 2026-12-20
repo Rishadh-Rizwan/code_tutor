@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "714172370209",
+    "project_id": "code-tutor-andriod-app",
+    "storage_bucket": "code-tutor-andriod-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:714172370209:android:8b661a718ef99c9ecdc260",
+        "android_client_info": {
+          "package_name": "com.example.code_tutor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAcj0p-bSU6C9okEOt7zNPuLwqDFXr5xY0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

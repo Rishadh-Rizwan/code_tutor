@@ -8,8 +8,10 @@ import 'data/repositories/flashcard_repository.dart';
 import 'presentation/screens/card_editor_screen.dart';
 import 'presentation/screens/decks_screen.dart';
 import 'presentation/screens/language_notes_screen.dart';
+import 'presentation/screens/login_screen.dart';
 import 'presentation/screens/study_screen.dart';
 import 'presentation/screens/sync_status_screen.dart';
+import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/flashcard_viewmodel.dart';
 
 const String kActiveUserId = 'demo_user';
@@ -27,6 +29,9 @@ class CodeTutorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider<AuthViewModel>(
+          create: (_) => AuthViewModel(),
+        ),
         Provider<FirebaseSyncService>(
           create: (_) => FirebaseSyncService(
             firestore: FirebaseFirestore.instance,
@@ -58,42 +63,51 @@ class CodeTutorApp extends StatelessWidget {
           '/study': (_) => const StudyScreen(),
           '/sync': (_) => const SyncStatusScreen(userId: kActiveUserId),
         },
-        home: Builder(
-          builder: (navContext) => DecksScreen(
-            userId: kActiveUserId,
-            onOpenLanguageNotes: () {
-              Navigator.of(navContext).pushNamed('/notes');
-            },
-            onOpenAddCard: () async {
-              final saved = await Navigator.of(navContext).push<bool>(
-                MaterialPageRoute(
-                  builder: (_) => const CardEditorScreen(userId: kActiveUserId),
-                ),
-              );
-              if (saved == true && navContext.mounted) {
-                await navContext.read<FlashcardViewModel>().loadFlashcards();
-              }
-            },
-            onOpenEditCard: (card) async {
-              final saved = await Navigator.of(navContext).push<bool>(
-                MaterialPageRoute(
-                  builder: (_) => CardEditorScreen(
-                    initialCard: card,
-                    userId: kActiveUserId,
-                  ),
-                ),
-              );
-              if (saved == true && navContext.mounted) {
-                await navContext.read<FlashcardViewModel>().loadFlashcards();
-              }
-            },
-            onOpenStudyMode: () {
-              Navigator.of(navContext).pushNamed('/study');
-            },
-            onOpenSyncStatus: () {
-              Navigator.of(navContext).pushNamed('/sync');
-            },
-          ),
+        // Show the login screen until AuthViewModel reports a successful login.
+        home: Consumer<AuthViewModel>(
+          builder: (context, auth, _) {
+            if (!auth.isLoggedIn) {
+              return const LoginScreen();
+            }
+            return Builder(
+              builder: (navContext) => DecksScreen(
+                userId: kActiveUserId,
+                onOpenLanguageNotes: () {
+                  Navigator.of(navContext).pushNamed('/notes');
+                },
+                onOpenAddCard: () async {
+                  final saved = await Navigator.of(navContext).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                      const CardEditorScreen(userId: kActiveUserId),
+                    ),
+                  );
+                  if (saved == true && navContext.mounted) {
+                    await navContext.read<FlashcardViewModel>().loadFlashcards();
+                  }
+                },
+                onOpenEditCard: (card) async {
+                  final saved = await Navigator.of(navContext).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => CardEditorScreen(
+                        initialCard: card,
+                        userId: kActiveUserId,
+                      ),
+                    ),
+                  );
+                  if (saved == true && navContext.mounted) {
+                    await navContext.read<FlashcardViewModel>().loadFlashcards();
+                  }
+                },
+                onOpenStudyMode: () {
+                  Navigator.of(navContext).pushNamed('/study');
+                },
+                onOpenSyncStatus: () {
+                  Navigator.of(navContext).pushNamed('/sync');
+                },
+              ),
+            );
+          },
         ),
       ),
     );
