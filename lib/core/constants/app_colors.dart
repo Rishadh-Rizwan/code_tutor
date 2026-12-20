@@ -8,6 +8,10 @@ class AppColors {
   static const Color cardSurface = Colors.white;       // Clean white card background
   static const Color textPrimary = Color(0xFF0F172A);  // Dark slate for readable text
   static const Color textSecondary = Color(0xFF475569);// Muted gray for subtitles/hints
+  static const Color surface = Color(0xFFF8FAFC);
+  static const Color cardBack = Color(0xFFEFF4FA);
+  static const Color synced = Color(0xFF2E7D32);
+  static const Color pending = Color(0xFFEF6C00);
 
   // Status colors for online/offline badges and HTTP response banners
   static const Color success = Color(0xFF16A34A);      // 200 OK / Synced

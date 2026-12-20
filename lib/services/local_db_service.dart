@@ -1,8 +1,8 @@
 // SQLite offline storage (CRUD)
 
-import 'package:path/path.dart';
+/*import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
-import '../models/flashcard_model.dart';
+import '../models/flashcard.dart';
 
 // Handles local SQLite persistence so flashcards work completely offline
 class LocalDbService {
@@ -61,3 +61,4 @@ class LocalDbService {
     await db.delete('flashcards', where: 'id = ?', whereArgs: [id]);
   }
 }
+*/

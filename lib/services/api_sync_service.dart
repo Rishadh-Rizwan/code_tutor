@@ -1,9 +1,9 @@
 // Firebase Realtime DB / REST API using built-in HttpClient + StatusCodes
 
-import 'dart:async';
+/*import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import '../models/flashcard_model.dart';
+import '../models/flashcard.dart';
 import '../status_codes.dart';
 
 class ApiResponse<T> {
@@ -155,4 +155,4 @@ class ApiSyncService {
       message: _formatStatusMessage(code),
     );
   }
-}
+}*/

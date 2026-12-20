@@ -1,16 +1,22 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'ui/screens/dashboard_screen.dart';
-import 'ui/screens/flashcards_screen.dart';
-import 'ui/screens/lessons_screen.dart';
-import 'ui/screens/login_screen.dart';
-import 'ui/screens/study_screen.dart';
-import 'viewmodels/auth_viewmodel.dart';
-import 'viewmodels/flashcard_viewmodel.dart';
-import 'viewmodels/lesson_viewmodel.dart';
 
-void main() {
+import 'data/remote/firebase_sync_service.dart';
+import 'data/repositories/flashcard_repository.dart';
+import 'presentation/screens/card_editor_screen.dart';
+import 'presentation/screens/decks_screen.dart';
+import 'presentation/screens/language_notes_screen.dart';
+import 'presentation/screens/study_screen.dart';
+import 'presentation/screens/sync_status_screen.dart';
+import 'viewmodels/flashcard_viewmodel.dart';
+
+const String kActiveUserId = 'demo_user';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   runApp(const CodeTutorApp());
 }
 
@@ -19,79 +25,77 @@ class CodeTutorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Provide ViewModels at root so screens stay reactive without setState
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider<AuthViewModel>(create: (_) => AuthViewModel()),
-        ChangeNotifierProvider<LessonViewModel>(create: (_) => LessonViewModel()),
-        ChangeNotifierProvider<FlashcardViewModel>(create: (_) => FlashcardViewModel()),
+        Provider<FirebaseSyncService>(
+          create: (_) => FirebaseSyncService(
+            firestore: FirebaseFirestore.instance,
+          ),
+        ),
+        ProxyProvider<FirebaseSyncService, FlashcardRepository>(
+          update: (_, syncService, __) => FlashcardRepository(
+            firebaseSync: syncService,
+          ),
+        ),
+        ChangeNotifierProxyProvider<FlashcardRepository, FlashcardViewModel>(
+          create: (_) => FlashcardViewModel(),
+          update: (_, repository, previous) =>
+          previous ?? FlashcardViewModel(repository: repository),
+        ),
       ],
       child: MaterialApp(
-        title: 'CodeTutor',
+        title: 'Code Tutor',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4F46E5)),
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
           useMaterial3: true,
         ),
-        home: const _RootGate(),
-      ),
-    );
-  }
-}
-
-class _RootGate extends StatelessWidget {
-  const _RootGate();
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isLoggedIn = context.watch<AuthViewModel>().isLoggedIn;
-    return isLoggedIn ? const MainShellScreen() : const LoginScreen();
-  }
-}
-
-class MainShellScreen extends StatefulWidget {
-  const MainShellScreen({super.key});
-
-  @override
-  State<MainShellScreen> createState() => _MainShellScreenState();
-}
-
-class _MainShellScreenState extends State<MainShellScreen> {
-  // ValueNotifier handles bottom-tab switching without setState
-  final ValueNotifier<int> _tabIndex = ValueNotifier<int>(0);
-
-  static const List<Widget> _screens = <Widget>[
-    DashboardScreen(),
-    LessonsScreen(),
-    FlashcardsScreen(),
-    StudyScreen(),
-  ];
-
-  @override
-  void dispose() {
-    _tabIndex.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: _tabIndex,
-      builder: (BuildContext context, int index, Widget? child) {
-        return Scaffold(
-          body: _screens[index],
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: index,
-            onDestinationSelected: (int next) => _tabIndex.value = next,
-            destinations: const <NavigationDestination>[
-              NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-              NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Lessons'),
-              NavigationDestination(icon: Icon(Icons.style_outlined), label: 'Cards'),
-              NavigationDestination(icon: Icon(Icons.school_outlined), label: 'Study'),
-            ],
+        routes: {
+          '/notes': (_) => const LanguageNotesScreen(
+            initialLanguageId: 'java',
+            userId: kActiveUserId,
           ),
-        );
-      },
+          '/study': (_) => const StudyScreen(),
+          '/sync': (_) => const SyncStatusScreen(userId: kActiveUserId),
+        },
+        home: Builder(
+          builder: (navContext) => DecksScreen(
+            userId: kActiveUserId,
+            onOpenLanguageNotes: () {
+              Navigator.of(navContext).pushNamed('/notes');
+            },
+            onOpenAddCard: () async {
+              final saved = await Navigator.of(navContext).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) => const CardEditorScreen(userId: kActiveUserId),
+                ),
+              );
+              if (saved == true && navContext.mounted) {
+                await navContext.read<FlashcardViewModel>().loadFlashcards();
+              }
+            },
+            onOpenEditCard: (card) async {
+              final saved = await Navigator.of(navContext).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) => CardEditorScreen(
+                    initialCard: card,
+                    userId: kActiveUserId,
+                  ),
+                ),
+              );
+              if (saved == true && navContext.mounted) {
+                await navContext.read<FlashcardViewModel>().loadFlashcards();
+              }
+            },
+            onOpenStudyMode: () {
+              Navigator.of(navContext).pushNamed('/study');
+            },
+            onOpenSyncStatus: () {
+              Navigator.of(navContext).pushNamed('/sync');
+            },
+          ),
+        ),
+      ),
     );
   }
 }
